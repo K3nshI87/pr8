@@ -1,0 +1,21 @@
+spring:
+  main.web-application-type: reactive
+  cloud.gateway.server.webflux:
+    httpclient:
+      connect-timeout: 1000
+      response-timeout: 10s
+    routes:
+      - id: orders
+        uri: lb://order-service
+        predicates: [Path=/api/orders/**]
+      - id: suppliers
+        uri: lb://supplier-service
+        predicates: [Path=/api/suppliers/**]
+      - id: deliveries
+        metadata: {response-timeout: -1}
+        uri: lb://delivery-service
+        predicates: [Path=/api/deliveries/**]
+      - id: auth
+        uri: ${AUTH_URL:http://auth-server:9000}
+        predicates: [Path=/auth/**]
+        filters: [StripPrefix=1]

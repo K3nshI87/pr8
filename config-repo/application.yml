@@ -1,0 +1,20 @@
+server.port: ${APP_PORT:8080}
+app.config-marker: git-config-v1
+app.instance: ${HOSTNAME:local}
+eureka:
+  client:
+    service-url.defaultZone: ${DISCOVERY_URL:http://discovery-server:8761/eureka/}
+    registry-fetch-interval-seconds: 3
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+spring:
+  cloud.loadbalancer.cache.ttl: 2s
+  security.oauth2.resourceserver.jwt:
+    issuer-uri: ${AUTH_ISSUER:http://localhost:8090/auth}
+    jwk-set-uri: ${AUTH_JWKS:http://auth-server:9000/oauth2/jwks}
+management:
+  endpoints.web.exposure.include: health,info,metrics
+  endpoint.health.probes.enabled: true
+logging.pattern.level: "%5p [requestId=%X{requestId:-none}]"

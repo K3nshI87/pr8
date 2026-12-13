@@ -1,0 +1,6 @@
+server.port: 9000
+spring.application.name: auth-server
+app:
+  issuer: ${AUTH_ISSUER:http://localhost:8090/auth}
+  client-secret: ${OAUTH_CLIENT_SECRET:local-practice-secret}
+management.endpoints.web.exposure.include: health,info

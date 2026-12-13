@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?connectTimeout=2&socketTimeout=3
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari.maximum-pool-size: 4
+    hikari.connection-timeout: 2500
+    hikari.validation-timeout: 1500
+  sql.init.mode: never
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0

@@ -1,0 +1,13 @@
+NAME                           IMAGE                              COMMAND                  SERVICE            CREATED          STATUS                    PORTS
+pr8_mirea-auth-server-1        pr8_mirea/auth-server:1.0.0        "sh -c 'exec java $J…"   auth-server        16 minutes ago   Up 16 minutes (healthy)   
+pr8_mirea-config-server-1      pr8_mirea/config-server:1.0.0      "sh -c 'exec java $J…"   config-server      13 minutes ago   Up 13 minutes (healthy)   
+pr8_mirea-deliveries-db-1      postgres:17-alpine                 "docker-entrypoint.s…"   deliveries-db      19 minutes ago   Up 19 minutes (healthy)   5432/tcp
+pr8_mirea-delivery-service-1   pr8_mirea/delivery-service:1.0.0   "sh -c 'exec java $J…"   delivery-service   16 minutes ago   Up 9 minutes (healthy)    
+pr8_mirea-delivery-service-2   pr8_mirea/delivery-service:1.0.0   "sh -c 'exec java $J…"   delivery-service   16 minutes ago   Up 9 minutes (healthy)    
+pr8_mirea-discovery-server-1   pr8_mirea/discovery-server:1.0.0   "sh -c 'exec java $J…"   discovery-server   16 minutes ago   Up 16 minutes (healthy)   
+pr8_mirea-gateway-1            pr8_mirea/gateway:1.0.0            "sh -c 'exec java $J…"   gateway            16 minutes ago   Up 12 minutes (healthy)   127.0.0.1:8090->8080/tcp
+pr8_mirea-order-service-1      pr8_mirea/order-service:1.0.0      "sh -c 'exec java $J…"   order-service      16 minutes ago   Up 8 minutes (healthy)    
+pr8_mirea-orders-db-1          postgres:17-alpine                 "docker-entrypoint.s…"   orders-db          19 minutes ago   Up 19 minutes (healthy)   5432/tcp
+pr8_mirea-rabbitmq-1           rabbitmq:4.1-management-alpine     "sh /init/rabbitmq-i…"   rabbitmq           23 minutes ago   Up 8 minutes (healthy)    4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp
+pr8_mirea-supplier-db-1        postgres:17-alpine                 "docker-entrypoint.s…"   supplier-db        19 minutes ago   Up 19 minutes (healthy)   5432/tcp
+pr8_mirea-supplier-service-1   pr8_mirea/supplier-service:1.0.0   "sh -c 'exec java $J…"   supplier-service   16 minutes ago   Up 9 minutes (healthy)    

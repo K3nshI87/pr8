@@ -1,0 +1,181 @@
+name: pr8_mirea
+x-health: &health
+  test: ["CMD", "java", "-Xms8m", "-Xmx32m", "-cp", "/app/health", "HealthCheck"]
+  interval: 15s
+  timeout: 7s
+  retries: 16
+  start_period: 90s
+x-app-env: &app-env
+  JAVA_OPTS: -Xms32m -Xmx160m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=48m -Xss384k
+  HEALTHCHECK_URL: http://localhost:8080/actuator/health
+  AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8090/auth}
+  AUTH_JWKS: http://auth-server:9000/oauth2/jwks
+  BROKER_USER: ${BROKER_USER:-delivery}
+  BROKER_PASSWORD: ${BROKER_PASSWORD:-local-broker-password}
+  CONFIG_URL: http://config-server:8888
+  DISCOVERY_URL: http://discovery-server:8761/eureka/
+x-business: &business
+  healthcheck: *health
+  networks: [platform]
+services:
+  config-server:
+    volumes: ["./config-repo:/config-seed:ro"]
+    build: {context: ., args: {APP: config-server}}
+    image: pr8_mirea/config-server:1.0.0
+    environment:
+      <<: *app-env
+      HEALTHCHECK_URL: http://localhost:8888/actuator/health
+    healthcheck: *health
+    networks: [platform]
+  discovery-server:
+    build: {context: ., args: {APP: discovery-server}}
+    image: pr8_mirea/discovery-server:1.0.0
+    environment:
+      <<: *app-env
+      HEALTHCHECK_URL: http://localhost:8761/actuator/health
+    healthcheck: *health
+    networks: [platform]
+  auth-server:
+    build: {context: ., args: {APP: auth-server}}
+    image: pr8_mirea/auth-server:1.0.0
+    environment:
+      <<: *app-env
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET:-local-practice-secret}
+      HEALTHCHECK_URL: http://localhost:9000/actuator/health
+    healthcheck: *health
+    networks: [platform]
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    user: "0:0"
+    entrypoint: ["sh", "/init/rabbitmq-init.sh"]
+    command: ["rabbitmq-server"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${BROKER_USER:-delivery}
+      RABBITMQ_DEFAULT_PASS: ${BROKER_PASSWORD:-local-broker-password}
+    volumes: ["rabbit-data:/var/lib/rabbitmq", "./docker/rabbitmq-init.sh:/init/rabbitmq-init.sh:ro"]
+    networks: [platform]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 16
+  supplier-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: supplier
+      POSTGRES_USER: supplier
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-database-password}
+    volumes: ["supplier-data:/var/lib/postgresql/data"]
+    networks: [supplier-data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  orders-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-database-password}
+    volumes: ["orders-data:/var/lib/postgresql/data"]
+    networks: [orders-data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  deliveries-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: deliveries
+      POSTGRES_USER: deliveries
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-database-password}
+    volumes: ["deliveries-data:/var/lib/postgresql/data"]
+    networks: [deliveries-data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  supplier-service:
+    <<: *business
+    build: {context: ., args: {APP: supplier-service}}
+    image: pr8_mirea/supplier-service:1.0.0
+    environment:
+      <<: *app-env
+      DB_HOST: supplier-db
+      DB_NAME: supplier
+      DB_USER: supplier
+      DB_PASSWORD: ${DB_PASSWORD:-local-database-password}
+      BROKER_USER: ${BROKER_USER:-delivery}
+      BROKER_PASSWORD: ${BROKER_PASSWORD:-local-broker-password}
+    networks: [platform, supplier-data]
+    depends_on:
+      supplier-db: {condition: service_healthy}
+      config-server: {condition: service_healthy}
+      discovery-server: {condition: service_healthy}
+      auth-server: {condition: service_healthy}
+  order-service:
+    <<: *business
+    build: {context: ., args: {APP: order-service}}
+    image: pr8_mirea/order-service:1.0.0
+    environment:
+      <<: *app-env
+      DB_HOST: orders-db
+      DB_NAME: orders
+      DB_USER: orders
+      DB_PASSWORD: ${DB_PASSWORD:-local-database-password}
+      BROKER_USER: ${BROKER_USER:-delivery}
+      BROKER_PASSWORD: ${BROKER_PASSWORD:-local-broker-password}
+    networks: [platform, orders-data]
+    depends_on:
+      orders-db: {condition: service_healthy}
+      config-server: {condition: service_healthy}
+      discovery-server: {condition: service_healthy}
+      auth-server: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+  delivery-service:
+    <<: *business
+    build: {context: ., args: {APP: delivery-service}}
+    image: pr8_mirea/delivery-service:1.0.0
+    deploy: {replicas: 2}
+    environment:
+      <<: *app-env
+      DB_HOST: deliveries-db
+      DB_NAME: deliveries
+      DB_USER: deliveries
+      DB_PASSWORD: ${DB_PASSWORD:-local-database-password}
+      BROKER_USER: ${BROKER_USER:-delivery}
+      BROKER_PASSWORD: ${BROKER_PASSWORD:-local-broker-password}
+    networks: [platform, deliveries-data]
+    depends_on:
+      deliveries-db: {condition: service_healthy}
+      config-server: {condition: service_healthy}
+      discovery-server: {condition: service_healthy}
+      auth-server: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+  gateway:
+    <<: *business
+    build: {context: ., args: {APP: gateway}}
+    image: pr8_mirea/gateway:1.0.0
+    environment:
+      <<: *app-env
+    ports: ["127.0.0.1:${API_PORT:-8090}:8080"]
+    depends_on:
+      config-server: {condition: service_healthy}
+      discovery-server: {condition: service_healthy}
+      auth-server: {condition: service_healthy}
+      supplier-service: {condition: service_healthy}
+      order-service: {condition: service_healthy}
+      delivery-service: {condition: service_healthy}
+networks:
+  platform:
+  supplier-data: {internal: true}
+  orders-data: {internal: true}
+  deliveries-data: {internal: true}
+volumes:
+  supplier-data:
+  orders-data:
+  deliveries-data:
+  rabbit-data:

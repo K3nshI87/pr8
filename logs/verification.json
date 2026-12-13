@@ -1,0 +1,549 @@
+{
+  "status": "PASS",
+  "requestId": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2",
+  "orderId": "774720ec-467c-4c1b-a350-98e077a0d953",
+  "checks": [
+    {
+      "name": "OAuth2",
+      "result": "JWT authentication 401; insufficient write scope 403; valid client_credentials token accepted"
+    },
+    {
+      "name": "Gateway -> Order -> Supplier (Feign)",
+      "result": {
+        "id": "774720ec-467c-4c1b-a350-98e077a0d953",
+        "productId": 1,
+        "quantity": 2,
+        "customer": "Sergey",
+        "address": "Moscow, Vernadsky 78",
+        "total": 170.0,
+        "status": "CREATED",
+        "requestId": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2"
+      }
+    },
+    {
+      "name": "RabbitMQ -> Delivery",
+      "result": {
+        "orderId": "774720ec-467c-4c1b-a350-98e077a0d953",
+        "customer": "Sergey",
+        "address": "Moscow, Vernadsky 78",
+        "price": 170.0,
+        "status": "CREATED",
+        "requestId": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2",
+        "instanceId": "2b360636b3c4"
+      }
+    },
+    {
+      "name": "Git configuration and health",
+      "result": {
+        "configurationSource": "git-config-v1",
+        "discovery": "Eureka + Spring Cloud LoadBalancer",
+        "configGitCommit": "6cdf137bc904e33429efc58f339c836f1563bc25",
+        "services": {
+          "delivery": "UP",
+          "auth": "UP",
+          "discovery": "UP",
+          "supplier": "UP",
+          "config": "UP",
+          "order": "UP"
+        }
+      }
+    },
+    {
+      "name": "Eureka registry",
+      "result": {
+        "applications": {
+          "versions__delta": "1",
+          "apps__hashcode": "UP_5_",
+          "application": [
+            {
+              "name": "SUPPLIER-SERVICE",
+              "instance": [
+                {
+                  "instanceId": "d8e90fc8a5f8:supplier-service:8080",
+                  "hostName": "172.22.0.6",
+                  "app": "SUPPLIER-SERVICE",
+                  "ipAddr": "172.22.0.6",
+                  "status": "UP",
+                  "overriddenStatus": "UNKNOWN",
+                  "port": {
+                    "$": 8080,
+                    "@enabled": "true"
+                  },
+                  "securePort": {
+                    "$": 443,
+                    "@enabled": "false"
+                  },
+                  "countryId": 1,
+                  "dataCenterInfo": {
+                    "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+                    "name": "MyOwn"
+                  },
+                  "leaseInfo": {
+                    "renewalIntervalInSecs": 5,
+                    "durationInSecs": 15,
+                    "registrationTimestamp": 1797158405821,
+                    "lastRenewalTimestamp": 1797158441661,
+                    "evictionTimestamp": 0,
+                    "serviceUpTimestamp": 1797158403452
+                  },
+                  "metadata": {
+                    "management.port": "8080"
+                  },
+                  "homePageUrl": "http://172.22.0.6:8080/",
+                  "statusPageUrl": "http://172.22.0.6:8080/actuator/info",
+                  "healthCheckUrl": "http://172.22.0.6:8080/actuator/health",
+                  "vipAddress": "supplier-service",
+                  "secureVipAddress": "supplier-service",
+                  "isCoordinatingDiscoveryServer": "false",
+                  "lastUpdatedTimestamp": "1797158405821",
+                  "lastDirtyTimestamp": "1797158404622",
+                  "actionType": "ADDED"
+                }
+              ]
+            },
+            {
+              "name": "GATEWAY",
+              "instance": [
+                {
+                  "instanceId": "b91bc8a370c2:gateway:8080",
+                  "hostName": "172.22.0.7",
+                  "app": "GATEWAY",
+                  "ipAddr": "172.22.0.7",
+                  "status": "UP",
+                  "overriddenStatus": "UNKNOWN",
+                  "port": {
+                    "$": 8080,
+                    "@enabled": "true"
+                  },
+                  "securePort": {
+                    "$": 443,
+                    "@enabled": "false"
+                  },
+                  "countryId": 1,
+                  "dataCenterInfo": {
+                    "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+                    "name": "MyOwn"
+                  },
+                  "leaseInfo": {
+                    "renewalIntervalInSecs": 5,
+                    "durationInSecs": 15,
+                    "registrationTimestamp": 1797158387569,
+                    "lastRenewalTimestamp": 1797158443746,
+                    "evictionTimestamp": 0,
+                    "serviceUpTimestamp": 1797158386671
+                  },
+                  "metadata": {
+                    "management.port": "8080"
+                  },
+                  "homePageUrl": "http://172.22.0.7:8080/",
+                  "statusPageUrl": "http://172.22.0.7:8080/actuator/info",
+                  "healthCheckUrl": "http://172.22.0.7:8080/actuator/health",
+                  "vipAddress": "gateway",
+                  "secureVipAddress": "gateway",
+                  "isCoordinatingDiscoveryServer": "false",
+                  "lastUpdatedTimestamp": "1797158387569",
+                  "lastDirtyTimestamp": "1797158385418",
+                  "actionType": "ADDED"
+                }
+              ]
+            },
+            {
+              "name": "DELIVERY-SERVICE",
+              "instance": [
+                {
+                  "instanceId": "2b360636b3c4:delivery-service:8080",
+                  "hostName": "172.22.0.8",
+                  "app": "DELIVERY-SERVICE",
+                  "ipAddr": "172.22.0.8",
+                  "status": "UP",
+                  "overriddenStatus": "UNKNOWN",
+                  "port": {
+                    "$": 8080,
+                    "@enabled": "true"
+                  },
+                  "securePort": {
+                    "$": 443,
+                    "@enabled": "false"
+                  },
+                  "countryId": 1,
+                  "dataCenterInfo": {
+                    "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+                    "name": "MyOwn"
+                  },
+                  "leaseInfo": {
+                    "renewalIntervalInSecs": 5,
+                    "durationInSecs": 15,
+                    "registrationTimestamp": 1797158400866,
+                    "lastRenewalTimestamp": 1797158445538,
+                    "evictionTimestamp": 0,
+                    "serviceUpTimestamp": 1797158395914
+                  },
+                  "metadata": {
+                    "management.port": "8080"
+                  },
+                  "homePageUrl": "http://172.22.0.8:8080/",
+                  "statusPageUrl": "http://172.22.0.8:8080/actuator/info",
+                  "healthCheckUrl": "http://172.22.0.8:8080/actuator/health",
+                  "vipAddress": "delivery-service",
+                  "secureVipAddress": "delivery-service",
+                  "isCoordinatingDiscoveryServer": "false",
+                  "lastUpdatedTimestamp": "1797158400866",
+                  "lastDirtyTimestamp": "1797158393696",
+                  "actionType": "ADDED"
+                },
+                {
+                  "instanceId": "886be285aa91:delivery-service:8080",
+                  "hostName": "172.22.0.9",
+                  "app": "DELIVERY-SERVICE",
+                  "ipAddr": "172.22.0.9",
+                  "status": "UP",
+                  "overriddenStatus": "UNKNOWN",
+                  "port": {
+                    "$": 8080,
+                    "@enabled": "true"
+                  },
+                  "securePort": {
+                    "$": 443,
+                    "@enabled": "false"
+                  },
+                  "countryId": 1,
+                  "dataCenterInfo": {
+                    "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+                    "name": "MyOwn"
+                  },
+                  "leaseInfo": {
+                    "renewalIntervalInSecs": 5,
+                    "durationInSecs": 15,
+                    "registrationTimestamp": 1797158400923,
+                    "lastRenewalTimestamp": 1797158443236,
+                    "evictionTimestamp": 0,
+                    "serviceUpTimestamp": 1797158396745
+                  },
+                  "metadata": {
+                    "management.port": "8080"
+                  },
+                  "homePageUrl": "http://172.22.0.9:8080/",
+                  "statusPageUrl": "http://172.22.0.9:8080/actuator/info",
+                  "healthCheckUrl": "http://172.22.0.9:8080/actuator/health",
+                  "vipAddress": "delivery-service",
+                  "secureVipAddress": "delivery-service",
+                  "isCoordinatingDiscoveryServer": "false",
+                  "lastUpdatedTimestamp": "1797158400923",
+                  "lastDirtyTimestamp": "1797158394904",
+                  "actionType": "ADDED"
+                }
+              ]
+            },
+            {
+              "name": "ORDER-SERVICE",
+              "instance": [
+                {
+                  "instanceId": "a697d940504a:order-service:8080",
+                  "hostName": "172.22.0.10",
+                  "app": "ORDER-SERVICE",
+                  "ipAddr": "172.22.0.10",
+                  "status": "UP",
+                  "overriddenStatus": "UNKNOWN",
+                  "port": {
+                    "$": 8080,
+                    "@enabled": "true"
+                  },
+                  "securePort": {
+                    "$": 443,
+                    "@enabled": "false"
+                  },
+                  "countryId": 1,
+                  "dataCenterInfo": {
+                    "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+                    "name": "MyOwn"
+                  },
+                  "leaseInfo": {
+                    "renewalIntervalInSecs": 5,
+                    "durationInSecs": 15,
+                    "registrationTimestamp": 1797158413132,
+                    "lastRenewalTimestamp": 1797158443746,
+                    "evictionTimestamp": 0,
+                    "serviceUpTimestamp": 1797158412613
+                  },
+                  "metadata": {
+                    "management.port": "8080"
+                  },
+                  "homePageUrl": "http://172.22.0.10:8080/",
+                  "statusPageUrl": "http://172.22.0.10:8080/actuator/info",
+                  "healthCheckUrl": "http://172.22.0.10:8080/actuator/health",
+                  "vipAddress": "order-service",
+                  "secureVipAddress": "order-service",
+                  "isCoordinatingDiscoveryServer": "false",
+                  "lastUpdatedTimestamp": "1797158413132",
+                  "lastDirtyTimestamp": "1797158412346",
+                  "actionType": "ADDED"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Reactive SSE through Gateway",
+      "result": [
+        {
+          "id": 1,
+          "orderId": "774720ec-467c-4c1b-a350-98e077a0d953",
+          "status": "CREATED",
+          "occurredAt": "2026-12-13T10:40:25.208937Z",
+          "requestId": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2",
+          "instanceId": "886be285aa91",
+          "receivedSeconds": 0.169
+        },
+        {
+          "id": 2,
+          "orderId": "774720ec-467c-4c1b-a350-98e077a0d953",
+          "status": "ACCEPTED",
+          "occurredAt": "2026-12-13T10:40:32.680275Z",
+          "requestId": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2",
+          "instanceId": "886be285aa91",
+          "receivedSeconds": 2.197
+        },
+        {
+          "id": 3,
+          "orderId": "774720ec-467c-4c1b-a350-98e077a0d953",
+          "status": "IN_TRANSIT",
+          "occurredAt": "2026-12-13T10:40:34.424656Z",
+          "requestId": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2",
+          "instanceId": "2b360636b3c4",
+          "receivedSeconds": 3.938
+        },
+        {
+          "id": 4,
+          "orderId": "774720ec-467c-4c1b-a350-98e077a0d953",
+          "status": "DELIVERED",
+          "occurredAt": "2026-12-13T10:40:35.702630Z",
+          "requestId": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2",
+          "instanceId": "886be285aa91",
+          "receivedSeconds": 4.989
+        }
+      ]
+    },
+    {
+      "name": "Idempotent duplicate event",
+      "result": [
+        {
+          "id": 1,
+          "event_id": "a5c9f360-c496-40a3-a45d-49734680d891",
+          "order_id": "774720ec-467c-4c1b-a350-98e077a0d953",
+          "request_id": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2",
+          "outcome": "CREATED",
+          "instance_id": "886be285aa91",
+          "received_at": "2026-12-13T10:40:25.208+00:00"
+        },
+        {
+          "id": 2,
+          "event_id": "a5c9f360-c496-40a3-a45d-49734680d891",
+          "order_id": "774720ec-467c-4c1b-a350-98e077a0d953",
+          "request_id": "pr8-flow-e3496800-f443-49d4-a1cf-1454965ae5c2",
+          "outcome": "DUPLICATE_IGNORED",
+          "instance_id": "2b360636b3c4",
+          "received_at": "2026-12-13T10:40:36.733+00:00"
+        }
+      ]
+    },
+    {
+      "name": "Load balancing: two Delivery instances",
+      "result": {
+        "2b360636b3c4": 8,
+        "886be285aa91": 8
+      }
+    },
+    {
+      "name": "Supplier stopped: bounded 503 and OPEN circuit",
+      "result": {
+        "calls": [
+          {
+            "seconds": 4.919,
+            "detail": "Supplier temporarily unavailable (bounded timeout and retry)"
+          },
+          {
+            "seconds": 0.208,
+            "detail": "Supplier temporarily unavailable (bounded timeout and retry)"
+          },
+          {
+            "seconds": 0.244,
+            "detail": "Supplier temporarily unavailable (bounded timeout and retry)"
+          },
+          {
+            "seconds": 0.048,
+            "detail": "Supplier circuit is OPEN; retry later"
+          },
+          {
+            "seconds": 0.044,
+            "detail": "Supplier circuit is OPEN; retry later"
+          },
+          {
+            "seconds": 0.045,
+            "detail": "Supplier circuit is OPEN; retry later"
+          }
+        ],
+        "circuit": {
+          "connectTimeoutMs": 500,
+          "supplierCircuit": "OPEN",
+          "readAttempts": 2,
+          "readTimeoutMs": 900
+        }
+      }
+    },
+    {
+      "name": "Supplier restored; circuit CLOSED",
+      "result": {
+        "id": "673f3bf4-8640-48e2-867a-09bbb3a6b84a",
+        "productId": 1,
+        "quantity": 2,
+        "customer": "Sergey",
+        "address": "Moscow, Vernadsky 78",
+        "total": 170.0,
+        "status": "CREATED",
+        "requestId": "pr8-recovery-21ceaaec-a39a-43fb-9bdb-a11d01ed2aa7"
+      }
+    },
+    {
+      "name": "Consumers stopped: event waits in durable RabbitMQ queue",
+      "result": {
+        "routingKey": "order.created",
+        "broker": "RabbitMQ",
+        "messageStats": {
+          "ack": 4,
+          "ack_details": {
+            "rate": 0.0
+          },
+          "deliver": 4,
+          "deliver_details": {
+            "rate": 0.0
+          },
+          "deliver_get": 4,
+          "deliver_get_details": {
+            "rate": 0.0
+          },
+          "deliver_no_ack": 0,
+          "deliver_no_ack_details": {
+            "rate": 0.0
+          },
+          "get": 0,
+          "get_details": {
+            "rate": 0.0
+          },
+          "get_empty": 0,
+          "get_empty_details": {
+            "rate": 0.0
+          },
+          "get_no_ack": 0,
+          "get_no_ack_details": {
+            "rate": 0.0
+          },
+          "publish": 5,
+          "publish_details": {
+            "rate": 0.0
+          },
+          "redeliver": 0,
+          "redeliver_details": {
+            "rate": 0.0
+          }
+        },
+        "messagesReady": 1,
+        "exchange": "orders.events",
+        "unacknowledged": 0,
+        "queue": "delivery.orders",
+        "consumers": 0
+      }
+    },
+    {
+      "name": "Consumers restored: queued order delivered",
+      "result": {
+        "orderId": "73165006-68f1-4d0e-8860-c4458b64714b",
+        "customer": "Sergey",
+        "address": "Moscow, Vernadsky 78",
+        "price": 170.0,
+        "status": "CREATED",
+        "requestId": "pr8-queued-a7713272-2a08-4022-a986-dfa1c6cbb132",
+        "instanceId": "2b360636b3c4"
+      }
+    },
+    {
+      "name": "Broker stopped: committed order + pending outbox",
+      "result": [
+        {
+          "event_id": "d30d7832-6264-4cf8-8cdb-3c252674c22b",
+          "order_id": "d24f4083-bc17-4fca-964e-a87d987eaa22",
+          "request_id": "pr8-outbox-3b1de144-4d02-45b0-830d-20a35a04b0e1",
+          "sent": false,
+          "attempts": 0
+        }
+      ]
+    },
+    {
+      "name": "Broker restored: outbox delivered without losing order",
+      "result": {
+        "orderId": "d24f4083-bc17-4fca-964e-a87d987eaa22",
+        "customer": "Sergey",
+        "address": "Moscow, Vernadsky 78",
+        "price": 170.0,
+        "status": "CREATED",
+        "requestId": "pr8-outbox-3b1de144-4d02-45b0-830d-20a35a04b0e1",
+        "instanceId": "886be285aa91"
+      }
+    },
+    {
+      "name": "Order survives service restart",
+      "result": "774720ec-467c-4c1b-a350-98e077a0d953"
+    },
+    {
+      "name": "RabbitMQ final",
+      "result": {
+        "routingKey": "order.created",
+        "broker": "RabbitMQ",
+        "messageStats": {
+          "ack": 1,
+          "ack_details": {
+            "rate": 0.0
+          },
+          "deliver": 1,
+          "deliver_details": {
+            "rate": 0.0
+          },
+          "deliver_get": 1,
+          "deliver_get_details": {
+            "rate": 0.0
+          },
+          "deliver_no_ack": 0,
+          "deliver_no_ack_details": {
+            "rate": 0.0
+          },
+          "get": 0,
+          "get_details": {
+            "rate": 0.0
+          },
+          "get_empty": 0,
+          "get_empty_details": {
+            "rate": 0.0
+          },
+          "get_no_ack": 0,
+          "get_no_ack_details": {
+            "rate": 0.0
+          },
+          "publish": 1,
+          "publish_details": {
+            "rate": 0.0
+          },
+          "redeliver": 0,
+          "redeliver_details": {
+            "rate": 0.0
+          }
+        },
+        "messagesReady": 0,
+        "exchange": "orders.events",
+        "unacknowledged": 0,
+        "queue": "delivery.orders",
+        "consumers": 2
+      }
+    }
+  ]
+}

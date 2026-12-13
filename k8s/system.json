@@ -1,0 +1,1452 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Namespace",
+      "metadata": {
+        "name": "pr8-mirea"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ConfigMap",
+      "metadata": {
+        "name": "config-seed",
+        "namespace": "pr8-mirea"
+      },
+      "data": {
+        "application.yml": "server.port: ${APP_PORT:8080}\napp.config-marker: git-config-v1\napp.instance: ${HOSTNAME:local}\neureka:\n  client:\n    service-url.defaultZone: ${DISCOVERY_URL:http://discovery-server:8761/eureka/}\n    registry-fetch-interval-seconds: 3\n  instance:\n    prefer-ip-address: true\n    lease-renewal-interval-in-seconds: 5\n    lease-expiration-duration-in-seconds: 15\nspring:\n  cloud.loadbalancer.cache.ttl: 2s\n  security.oauth2.resourceserver.jwt:\n    issuer-uri: ${AUTH_ISSUER:http://localhost:8090/auth}\n    jwk-set-uri: ${AUTH_JWKS:http://auth-server:9000/oauth2/jwks}\nmanagement:\n  endpoints.web.exposure.include: health,info,metrics\n  endpoint.health.probes.enabled: true\nlogging.pattern.level: \"%5p [requestId=%X{requestId:-none}]\"\n",
+        "delivery-service.yml": "spring:\n  datasource:\n    url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?connectTimeout=2&socketTimeout=3\n    username: ${DB_USER}\n    password: ${DB_PASSWORD}\n    hikari.maximum-pool-size: 4\n    hikari.connection-timeout: 2500\n    hikari.validation-timeout: 1500\n  sql.init.mode: never\n  flyway:\n    baseline-on-migrate: true\n    baseline-version: 0\n  rabbitmq:\n    host: ${BROKER_HOST:rabbitmq}\n    username: ${BROKER_USER:delivery}\n    password: ${BROKER_PASSWORD:local-broker-password}\n    publisher-confirm-type: correlated\n    publisher-returns: true\n    template.mandatory: true\n    listener.simple:\n      default-requeue-rejected: false\n      retry:\n        enabled: true\n        max-attempts: 3\n        initial-interval: 500ms\n        multiplier: 2\n  main.web-application-type: reactive\n",
+        "gateway.yml": "spring:\n  main.web-application-type: reactive\n  cloud.gateway.server.webflux:\n    httpclient:\n      connect-timeout: 1000\n      response-timeout: 10s\n    routes:\n      - id: orders\n        uri: lb://order-service\n        predicates: [Path=/api/orders/**]\n      - id: suppliers\n        uri: lb://supplier-service\n        predicates: [Path=/api/suppliers/**]\n      - id: deliveries\n        metadata: {response-timeout: -1}\n        uri: lb://delivery-service\n        predicates: [Path=/api/deliveries/**]\n      - id: auth\n        uri: ${AUTH_URL:http://auth-server:9000}\n        predicates: [Path=/auth/**]\n        filters: [StripPrefix=1]\n",
+        "order-service.yml": "spring:\n  datasource:\n    url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?connectTimeout=2&socketTimeout=3\n    username: ${DB_USER}\n    password: ${DB_PASSWORD}\n    hikari.maximum-pool-size: 4\n    hikari.connection-timeout: 2500\n    hikari.validation-timeout: 1500\n  sql.init.mode: never\n  flyway:\n    baseline-on-migrate: true\n    baseline-version: 0\n  rabbitmq:\n    host: ${BROKER_HOST:rabbitmq}\n    username: ${BROKER_USER:delivery}\n    password: ${BROKER_PASSWORD:local-broker-password}\n    publisher-confirm-type: correlated\n    publisher-returns: true\n    template.mandatory: true\n    listener.simple:\n      default-requeue-rejected: false\n      retry:\n        enabled: true\n        max-attempts: 3\n        initial-interval: 500ms\n        multiplier: 2\n  cloud.openfeign.client.config.default:\n    connectTimeout: 500\n    readTimeout: 900\n",
+        "supplier-service.yml": "spring:\n  datasource:\n    url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?connectTimeout=2&socketTimeout=3\n    username: ${DB_USER}\n    password: ${DB_PASSWORD}\n    hikari.maximum-pool-size: 4\n    hikari.connection-timeout: 2500\n    hikari.validation-timeout: 1500\n  sql.init.mode: never\n  flyway:\n    baseline-on-migrate: true\n    baseline-version: 0\n"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {
+        "name": "supplier-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "resources": {
+          "requests": {
+            "storage": "256Mi"
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "supplier-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "supplier-db"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "supplier-db"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "supplier-db",
+                "image": "postgres:17-alpine",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 5432
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "POSTGRES_DB",
+                    "value": "supplier"
+                  },
+                  {
+                    "name": "POSTGRES_USER",
+                    "value": "supplier"
+                  },
+                  {
+                    "name": "POSTGRES_PASSWORD",
+                    "value": "local-database-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "memory": "192Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "exec": {
+                    "command": [
+                      "sh",
+                      "-c",
+                      "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""
+                    ]
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 5
+                },
+                "startupProbe": {
+                  "exec": {
+                    "command": [
+                      "sh",
+                      "-c",
+                      "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""
+                    ]
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 5,
+                  "failureThreshold": 80
+                },
+                "volumeMounts": [
+                  {
+                    "name": "data",
+                    "mountPath": "/var/lib/postgresql/data",
+                    "subPath": "postgres"
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "data",
+                "persistentVolumeClaim": {
+                  "claimName": "supplier-db"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "supplier-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "supplier-db"
+        },
+        "ports": [
+          {
+            "port": 5432,
+            "targetPort": 5432
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {
+        "name": "orders-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "resources": {
+          "requests": {
+            "storage": "256Mi"
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "orders-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "orders-db"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "orders-db"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "orders-db",
+                "image": "postgres:17-alpine",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 5432
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "POSTGRES_DB",
+                    "value": "orders"
+                  },
+                  {
+                    "name": "POSTGRES_USER",
+                    "value": "orders"
+                  },
+                  {
+                    "name": "POSTGRES_PASSWORD",
+                    "value": "local-database-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "memory": "192Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "exec": {
+                    "command": [
+                      "sh",
+                      "-c",
+                      "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""
+                    ]
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 5
+                },
+                "startupProbe": {
+                  "exec": {
+                    "command": [
+                      "sh",
+                      "-c",
+                      "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""
+                    ]
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 5,
+                  "failureThreshold": 80
+                },
+                "volumeMounts": [
+                  {
+                    "name": "data",
+                    "mountPath": "/var/lib/postgresql/data",
+                    "subPath": "postgres"
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "data",
+                "persistentVolumeClaim": {
+                  "claimName": "orders-db"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "orders-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "orders-db"
+        },
+        "ports": [
+          {
+            "port": 5432,
+            "targetPort": 5432
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {
+        "name": "deliveries-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "resources": {
+          "requests": {
+            "storage": "256Mi"
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "deliveries-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "deliveries-db"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "deliveries-db"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "deliveries-db",
+                "image": "postgres:17-alpine",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 5432
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "POSTGRES_DB",
+                    "value": "deliveries"
+                  },
+                  {
+                    "name": "POSTGRES_USER",
+                    "value": "deliveries"
+                  },
+                  {
+                    "name": "POSTGRES_PASSWORD",
+                    "value": "local-database-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "memory": "192Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "exec": {
+                    "command": [
+                      "sh",
+                      "-c",
+                      "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""
+                    ]
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 5
+                },
+                "startupProbe": {
+                  "exec": {
+                    "command": [
+                      "sh",
+                      "-c",
+                      "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""
+                    ]
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 5,
+                  "failureThreshold": 80
+                },
+                "volumeMounts": [
+                  {
+                    "name": "data",
+                    "mountPath": "/var/lib/postgresql/data",
+                    "subPath": "postgres"
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "data",
+                "persistentVolumeClaim": {
+                  "claimName": "deliveries-db"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "deliveries-db",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "deliveries-db"
+        },
+        "ports": [
+          {
+            "port": 5432,
+            "targetPort": 5432
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {
+        "name": "rabbit-data",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "resources": {
+          "requests": {
+            "storage": "256Mi"
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ConfigMap",
+      "metadata": {
+        "name": "rabbit-init",
+        "namespace": "pr8-mirea"
+      },
+      "data": {
+        "rabbitmq-init.sh": "#!/bin/sh\nset -eu\n# The image volume can initially contain a root-owned 0400 Erlang cookie.\n# Give only the broker its cookie; do not broaden file permissions.\nchown rabbitmq:rabbitmq /var/lib/rabbitmq\nif [ -f /var/lib/rabbitmq/.erlang.cookie ]; then\n  chown rabbitmq:rabbitmq /var/lib/rabbitmq/.erlang.cookie\n  chmod 400 /var/lib/rabbitmq/.erlang.cookie\nfi\nexec docker-entrypoint.sh \"$@\"\n"
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "rabbitmq",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "rabbitmq"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "rabbitmq"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "rabbitmq",
+                "image": "rabbitmq:4.1-management-alpine",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 5672
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "RABBITMQ_DEFAULT_USER",
+                    "value": "delivery"
+                  },
+                  {
+                    "name": "RABBITMQ_DEFAULT_PASS",
+                    "value": "local-broker-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "exec": {
+                    "command": [
+                      "rabbitmq-diagnostics",
+                      "-q",
+                      "ping"
+                    ]
+                  },
+                  "timeoutSeconds": 8,
+                  "periodSeconds": 12
+                },
+                "startupProbe": {
+                  "exec": {
+                    "command": [
+                      "rabbitmq-diagnostics",
+                      "-q",
+                      "ping"
+                    ]
+                  },
+                  "timeoutSeconds": 8,
+                  "periodSeconds": 12,
+                  "failureThreshold": 80
+                },
+                "volumeMounts": [
+                  {
+                    "name": "data",
+                    "mountPath": "/var/lib/rabbitmq"
+                  },
+                  {
+                    "name": "init",
+                    "mountPath": "/init"
+                  }
+                ],
+                "command": [
+                  "sh",
+                  "/init/rabbitmq-init.sh"
+                ],
+                "args": [
+                  "rabbitmq-server"
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "data",
+                "persistentVolumeClaim": {
+                  "claimName": "rabbit-data"
+                }
+              },
+              {
+                "name": "init",
+                "configMap": {
+                  "name": "rabbit-init"
+                }
+              }
+            ],
+            "securityContext": {
+              "runAsUser": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "rabbitmq",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "rabbitmq"
+        },
+        "ports": [
+          {
+            "name": "amqp",
+            "port": 5672,
+            "targetPort": 5672
+          },
+          {
+            "name": "management",
+            "port": 15672,
+            "targetPort": 15672
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "config-server",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "config-server"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "config-server"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "config-server",
+                "image": "pr8_mirea/config-server:1.0.0",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 8888
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "JAVA_OPTS",
+                    "value": "-Xms32m -Xmx160m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=48m -Xss384k"
+                  },
+                  {
+                    "name": "AUTH_ISSUER",
+                    "value": "http://localhost:8090/auth"
+                  },
+                  {
+                    "name": "AUTH_JWKS",
+                    "value": "http://auth-server:9000/oauth2/jwks"
+                  },
+                  {
+                    "name": "CONFIG_URL",
+                    "value": "http://config-server:8888"
+                  },
+                  {
+                    "name": "DISCOVERY_URL",
+                    "value": "http://discovery-server:8761/eureka/"
+                  },
+                  {
+                    "name": "BROKER_USER",
+                    "value": "delivery"
+                  },
+                  {
+                    "name": "BROKER_PASSWORD",
+                    "value": "local-broker-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8888
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8
+                },
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8888
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8,
+                  "failureThreshold": 80
+                },
+                "volumeMounts": [
+                  {
+                    "name": "seed",
+                    "mountPath": "/config-seed"
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "seed",
+                "configMap": {
+                  "name": "config-seed"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "config-server",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "config-server"
+        },
+        "ports": [
+          {
+            "port": 8888,
+            "targetPort": 8888
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "discovery-server",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "discovery-server"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "discovery-server"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "discovery-server",
+                "image": "pr8_mirea/discovery-server:1.0.0",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 8761
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "JAVA_OPTS",
+                    "value": "-Xms32m -Xmx160m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=48m -Xss384k"
+                  },
+                  {
+                    "name": "AUTH_ISSUER",
+                    "value": "http://localhost:8090/auth"
+                  },
+                  {
+                    "name": "AUTH_JWKS",
+                    "value": "http://auth-server:9000/oauth2/jwks"
+                  },
+                  {
+                    "name": "CONFIG_URL",
+                    "value": "http://config-server:8888"
+                  },
+                  {
+                    "name": "DISCOVERY_URL",
+                    "value": "http://discovery-server:8761/eureka/"
+                  },
+                  {
+                    "name": "BROKER_USER",
+                    "value": "delivery"
+                  },
+                  {
+                    "name": "BROKER_PASSWORD",
+                    "value": "local-broker-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8761
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8
+                },
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8761
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8,
+                  "failureThreshold": 80
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "discovery-server",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "discovery-server"
+        },
+        "ports": [
+          {
+            "port": 8761,
+            "targetPort": 8761
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "auth-server",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "auth-server"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "auth-server"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "auth-server",
+                "image": "pr8_mirea/auth-server:1.0.0",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 9000
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "JAVA_OPTS",
+                    "value": "-Xms32m -Xmx160m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=48m -Xss384k"
+                  },
+                  {
+                    "name": "AUTH_ISSUER",
+                    "value": "http://localhost:8090/auth"
+                  },
+                  {
+                    "name": "AUTH_JWKS",
+                    "value": "http://auth-server:9000/oauth2/jwks"
+                  },
+                  {
+                    "name": "CONFIG_URL",
+                    "value": "http://config-server:8888"
+                  },
+                  {
+                    "name": "DISCOVERY_URL",
+                    "value": "http://discovery-server:8761/eureka/"
+                  },
+                  {
+                    "name": "BROKER_USER",
+                    "value": "delivery"
+                  },
+                  {
+                    "name": "BROKER_PASSWORD",
+                    "value": "local-broker-password"
+                  },
+                  {
+                    "name": "OAUTH_CLIENT_SECRET",
+                    "value": "local-practice-secret"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 9000
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8
+                },
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 9000
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8,
+                  "failureThreshold": 80
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "auth-server",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "auth-server"
+        },
+        "ports": [
+          {
+            "port": 9000,
+            "targetPort": 9000
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "supplier-service",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "supplier-service"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "supplier-service"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "supplier-service",
+                "image": "pr8_mirea/supplier-service:1.0.0",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "JAVA_OPTS",
+                    "value": "-Xms32m -Xmx160m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=48m -Xss384k"
+                  },
+                  {
+                    "name": "AUTH_ISSUER",
+                    "value": "http://localhost:8090/auth"
+                  },
+                  {
+                    "name": "AUTH_JWKS",
+                    "value": "http://auth-server:9000/oauth2/jwks"
+                  },
+                  {
+                    "name": "CONFIG_URL",
+                    "value": "http://config-server:8888"
+                  },
+                  {
+                    "name": "DISCOVERY_URL",
+                    "value": "http://discovery-server:8761/eureka/"
+                  },
+                  {
+                    "name": "BROKER_USER",
+                    "value": "delivery"
+                  },
+                  {
+                    "name": "BROKER_PASSWORD",
+                    "value": "local-broker-password"
+                  },
+                  {
+                    "name": "DB_HOST",
+                    "value": "supplier-db"
+                  },
+                  {
+                    "name": "DB_NAME",
+                    "value": "supplier"
+                  },
+                  {
+                    "name": "DB_USER",
+                    "value": "supplier"
+                  },
+                  {
+                    "name": "DB_PASSWORD",
+                    "value": "local-database-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8080
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8
+                },
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8080
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8,
+                  "failureThreshold": 80
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "supplier-service",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "supplier-service"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "order-service",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "order-service"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "order-service"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "order-service",
+                "image": "pr8_mirea/order-service:1.0.0",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "JAVA_OPTS",
+                    "value": "-Xms32m -Xmx160m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=48m -Xss384k"
+                  },
+                  {
+                    "name": "AUTH_ISSUER",
+                    "value": "http://localhost:8090/auth"
+                  },
+                  {
+                    "name": "AUTH_JWKS",
+                    "value": "http://auth-server:9000/oauth2/jwks"
+                  },
+                  {
+                    "name": "CONFIG_URL",
+                    "value": "http://config-server:8888"
+                  },
+                  {
+                    "name": "DISCOVERY_URL",
+                    "value": "http://discovery-server:8761/eureka/"
+                  },
+                  {
+                    "name": "BROKER_USER",
+                    "value": "delivery"
+                  },
+                  {
+                    "name": "BROKER_PASSWORD",
+                    "value": "local-broker-password"
+                  },
+                  {
+                    "name": "DB_HOST",
+                    "value": "orders-db"
+                  },
+                  {
+                    "name": "DB_NAME",
+                    "value": "orders"
+                  },
+                  {
+                    "name": "DB_USER",
+                    "value": "orders"
+                  },
+                  {
+                    "name": "DB_PASSWORD",
+                    "value": "local-database-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8080
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8
+                },
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8080
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8,
+                  "failureThreshold": 80
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "order-service",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "order-service"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "delivery-service",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 2,
+        "selector": {
+          "matchLabels": {
+            "app": "delivery-service"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "delivery-service"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "delivery-service",
+                "image": "pr8_mirea/delivery-service:1.0.0",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "JAVA_OPTS",
+                    "value": "-Xms32m -Xmx160m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=48m -Xss384k"
+                  },
+                  {
+                    "name": "AUTH_ISSUER",
+                    "value": "http://localhost:8090/auth"
+                  },
+                  {
+                    "name": "AUTH_JWKS",
+                    "value": "http://auth-server:9000/oauth2/jwks"
+                  },
+                  {
+                    "name": "CONFIG_URL",
+                    "value": "http://config-server:8888"
+                  },
+                  {
+                    "name": "DISCOVERY_URL",
+                    "value": "http://discovery-server:8761/eureka/"
+                  },
+                  {
+                    "name": "BROKER_USER",
+                    "value": "delivery"
+                  },
+                  {
+                    "name": "BROKER_PASSWORD",
+                    "value": "local-broker-password"
+                  },
+                  {
+                    "name": "DB_HOST",
+                    "value": "deliveries-db"
+                  },
+                  {
+                    "name": "DB_NAME",
+                    "value": "deliveries"
+                  },
+                  {
+                    "name": "DB_USER",
+                    "value": "deliveries"
+                  },
+                  {
+                    "name": "DB_PASSWORD",
+                    "value": "local-database-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8080
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8
+                },
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8080
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8,
+                  "failureThreshold": 80
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "delivery-service",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "delivery-service"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "gateway",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "gateway"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "gateway"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "gateway",
+                "image": "pr8_mirea/gateway:1.0.0",
+                "imagePullPolicy": "IfNotPresent",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "JAVA_OPTS",
+                    "value": "-Xms32m -Xmx160m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=48m -Xss384k"
+                  },
+                  {
+                    "name": "AUTH_ISSUER",
+                    "value": "http://localhost:8090/auth"
+                  },
+                  {
+                    "name": "AUTH_JWKS",
+                    "value": "http://auth-server:9000/oauth2/jwks"
+                  },
+                  {
+                    "name": "CONFIG_URL",
+                    "value": "http://config-server:8888"
+                  },
+                  {
+                    "name": "DISCOVERY_URL",
+                    "value": "http://discovery-server:8761/eureka/"
+                  },
+                  {
+                    "name": "BROKER_USER",
+                    "value": "delivery"
+                  },
+                  {
+                    "name": "BROKER_PASSWORD",
+                    "value": "local-broker-password"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8080
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8
+                },
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/actuator/health",
+                    "port": 8080
+                  },
+                  "timeoutSeconds": 4,
+                  "periodSeconds": 8,
+                  "failureThreshold": 80
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "gateway",
+        "namespace": "pr8-mirea"
+      },
+      "spec": {
+        "selector": {
+          "app": "gateway"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080,
+            "nodePort": 30090
+          }
+        ],
+        "type": "NodePort"
+      }
+    }
+  ]
+}

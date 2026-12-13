@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?connectTimeout=2&socketTimeout=3
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari.maximum-pool-size: 4
+    hikari.connection-timeout: 2500
+    hikari.validation-timeout: 1500
+  sql.init.mode: never
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0
+  rabbitmq:
+    host: ${BROKER_HOST:rabbitmq}
+    username: ${BROKER_USER:delivery}
+    password: ${BROKER_PASSWORD:local-broker-password}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template.mandatory: true
+    listener.simple:
+      default-requeue-rejected: false
+      retry:
+        enabled: true
+        max-attempts: 3
+        initial-interval: 500ms
+        multiplier: 2
+  main.web-application-type: reactive
